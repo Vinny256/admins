@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SADE NET | PARTNER HUB</title>
+    <style>
+        :root { --orange: #ff6600; --dark: #0a0a0a; }
+        body { font-family: 'Inter', sans-serif; background: var(--dark); color: white; padding: 2rem; }
+        .card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; border-top: 4px solid var(--orange); text-align: center; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        button { background: var(--orange); color: white; border: none; padding: 15px 30px; border-radius: 10px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+        .loading { animation: pulse 1.5s infinite; opacity: 0.5; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <h1 id="welcome-msg">Welcome, Partner</h1>
+    
+    <div class="grid">
+        <div class="card"><h3>Gross Sade Income</h3><p id="gross">0.00</p></div>
+        <div class="card"><h3>Sade Deduction (5%)</h3><p id="deduction">0.00</p></div>
+        <div class="card"><h3>Net Sade Income</h3><p id="net">0.00</p></div>
+        <div class="card"><h3 style="color:var(--orange)">Your Personal Share</h3><p id="share">0.00</p></div>
+    </div>
+
+    <div style="text-align: center;">
+        <button id="withdrawBtn" onclick="requestWithdrawal()">Withdraw My Share</button>
+        <p id="status-text" style="font-size: 0.8rem; margin-top: 10px;"></p>
+    </div>
+
+    <script>
+        const partner = localStorage.getItem('partnerName') || "Partner";
+        document.getElementById('welcome-msg').innerText = `Welcome, ${partner}`;
+
+        async function updateStats() {
+            const res = await fetch('https://www.gathuo.app/v1/admin/sade-stats');
+            const d = await res.json();
+            document.getElementById('gross').innerText = `KES ${d.gross}`;
+            document.getElementById('deduction').innerText = `KES ${d.emergency}`;
+            document.getElementById('net').innerText = `KES ${d.net}`;
+            document.getElementById('share').innerText = `KES ${d.share}`;
+        }
+
+        async function requestWithdrawal() {
+            const btn = document.getElementById('withdrawBtn');
+            const status = document.getElementById('status-text');
+            const amount = document.getElementById('share').innerText.replace('KES ', '');
+
+            btn.disabled = true;
+            btn.classList.add('loading');
+            status.innerText = "Connecting to Safaricom B2C...";
+
+            const res = await fetch('https://www.gathuo.app/v1/admin/withdraw', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ phone: "2547...", amount: amount, partner: partner })
+            });
+
+            const data = await res.json();
+            btn.classList.remove('loading');
+            status.innerText = data.message || "Initiated! Check M-PESA.";
+        }
+        
+        updateStats();
+        setInterval(updateStats, 10000);
+    </script>
+</body>
+</html>
